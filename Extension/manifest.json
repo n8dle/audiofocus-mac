@@ -1,0 +1,44 @@
+{
+  "manifest_version": 2,
+  "name": "AudioFocus",
+  "version": "0.5",
+  "description": "Lets the AudioFocus Mac app pause and resume audio and video in this browser.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "audiofocus@local",
+      "strict_min_version": "115.0"
+    }
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_start"
+    }
+  ],
+  "icons": {
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "browser_action": {
+    "default_title": "AudioFocus",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  }
+}
