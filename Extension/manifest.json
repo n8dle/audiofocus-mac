@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "AudioFocus",
-  "version": "0.5",
+  "version": "0.6",
   "description": "Lets the AudioFocus Mac app pause and resume audio and video in this browser.",
   "browser_specific_settings": {
     "gecko": {

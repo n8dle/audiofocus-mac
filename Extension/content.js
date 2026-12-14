@@ -7,7 +7,10 @@
   let reported = false;
   let known = false; // the background script knows about this frame
 
-  const audible = (m) => !m.paused && !m.ended && !m.muted && m.volume > 0;
+  // Live call audio (Google Meet, Zoom, Discord...) plays a MediaStream: it can't be
+  // paused like a video, and pausing it would silence the other people in the call.
+  const isCall = (m) => typeof MediaStream !== "undefined" && m.srcObject instanceof MediaStream;
+  const audible = (m) => !isCall(m) && !m.paused && !m.ended && !m.muted && m.volume > 0;
 
   function report(ended) {
     const now = playing.size > 0;

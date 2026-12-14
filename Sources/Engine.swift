@@ -76,6 +76,8 @@ final class Engine {
     /// What a media key just did, so quick repeated presses alternate even
     /// before MediaRemote reports the new state.
     private var keyOverride: (keys: [String], playing: Bool, until: Date)?
+    /// Players that kept playing after our pause (e.g. a live stream): left alone until they stop.
+    private var unpausable: Set<String> = []
 
     init(bridge: HelperBridge, browser: BrowserBridge) {
         self.bridge = bridge
@@ -101,6 +103,7 @@ final class Engine {
 
         for (key, p) in old where p.isPlaying && players[key]?.isPlaying != true {
             playStart[key] = nil
+            unpausable.remove(key)
             onStop(key, before: p, after: players[key], now: now)
         }
         for (key, p) in players where p.isPlaying && old[key]?.isPlaying != true {
@@ -158,7 +161,7 @@ final class Engine {
         }
         records.removeAll { r in carried.contains { $0 === r } }
 
-        for other in players.values where other.isPlaying && other.key != key {
+        for other in players.values where other.isPlaying && other.key != key && !unpausable.contains(other.key) {
             if pause(other) {
                 expect(other.key, playing: false)
                 paused.append(other.key)
@@ -235,7 +238,8 @@ final class Engine {
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
             guard let self, self.players[key]?.isPlaying == true else { return }
             guard self.records.contains(where: { $0.paused.contains(key) }) else { return }
-            Log.write("\(self.name(key)) did not pause")
+            Log.write("\(self.name(key)) did not pause → leaving it alone while it plays")
+            self.unpausable.insert(key)
             self.forgetPaused(key)
         }
     }
@@ -254,7 +258,8 @@ final class Engine {
             if let o = self.keyOverride, o.keys.contains(p.key) { return o.playing }
             return p.isPlaying
         }
-        let playing = players.values.filter(isPlaying).sorted { start($0) < start($1) }
+        // Something we can't pause doesn't count: the key should still resume the music.
+        let playing = players.values.filter { isPlaying($0) && !unpausable.contains($0.key) }.sorted { start($0) < start($1) }
         switch key {
         case .playPause:
             if !playing.isEmpty {
@@ -298,7 +303,9 @@ final class Engine {
 
     func refreshGroup(_ now: Date) {
         let stable = players.values
-            .filter { $0.isPlaying && now.timeIntervalSince(start($0)) >= accidentalPlay }
+            // Unpausable players (a live stream) would otherwise push the music out of the
+            // group the play key resumes.
+            .filter { $0.isPlaying && !unpausable.contains($0.key) && now.timeIntervalSince(start($0)) >= accidentalPlay }
             .sorted { start($0) < start($1) }
         if !stable.isEmpty { lastGroup = stable.map(\.key) }
     }
